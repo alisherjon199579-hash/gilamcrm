@@ -33,6 +33,7 @@ object CameraRepo {
         val all = mutableListOf<Camera>()
         val base = app.assets.open("cameras.json").bufferedReader().use { it.readText() }
         all += parse(base)
+        all += parse(prefs.getString("gov", "[]") ?: "[]")
         all += parse(prefs.getString("osm", "[]") ?: "[]")
         all += parse(prefs.getString("synced", "[]") ?: "[]")
         all += parse(prefs.getString("user", "[]") ?: "[]")
@@ -111,7 +112,51 @@ object CameraRepo {
         }
     }
 
+    /** IIV rasmiy ro'yxati: stasionar radarlar jadvali (koordinatalari bilan). */
+    private fun syncGov() {
+        thread {
+            try {
+                val c = URL("https://gov.uz/oz/iiv/news/view/34435").openConnection() as HttpURLConnection
+                c.connectTimeout = 20000
+                c.readTimeout = 60000
+                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) Antiradar/0.2")
+                val html = c.inputStream.bufferedReader().use { it.readText() }
+                val opts = setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
+                val rowRe = Regex("<tr[^>]*>(.*?)</tr>", opts)
+                val cellRe = Regex("<t[dh][^>]*>(.*?)</t[dh]>", opts)
+                val tagRe = Regex("<[^>]+>")
+                val out = JSONArray()
+                for (m in rowRe.findAll(html)) {
+                    val cells = cellRe.findAll(m.groupValues[1])
+                        .map { tagRe.replace(it.groupValues[1], "").replace("&nbsp;", " ").trim() }
+                        .toList()
+                    if (cells.size < 6) continue
+                    var lat = cells[cells.size - 2].replace(',', '.').toDoubleOrNull() ?: continue
+                    var lon = cells[cells.size - 1].replace(',', '.').toDoubleOrNull() ?: continue
+                    if (lat > lon) { val t = lat; lat = lon; lon = t }
+                    if (lat !in 36.0..46.0 || lon !in 55.0..74.0) continue
+                    val o = JSONObject()
+                    o.put("id", "gov" + (lat * 1e6).toLong() + "_" + (lon * 1e6).toLong())
+                    o.put("lat", lat)
+                    o.put("lon", lon)
+                    o.put("type", "stationary")
+                    out.put(o)
+                }
+                if (out.length() > 0) {
+                    prefs.edit().putString("gov", out.toString()).apply()
+                    reload()
+                    AppState.syncInfo = "rasmiy ro'yxat yuklandi"
+                } else {
+                    AppState.syncInfo = "jadval topilmadi"
+                }
+            } catch (e: Exception) {
+                AppState.syncInfo = "yuklash xatosi: " + e.javaClass.simpleName
+            }
+        }
+    }
+
     fun sync() {
+        syncGov()
         syncOsm()
         if (Config.SERVER_URL.isEmpty()) return
         thread {

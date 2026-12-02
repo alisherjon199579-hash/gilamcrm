@@ -19,6 +19,7 @@ object AppState {
     @Volatile var running = false
     @Volatile var speedKmh = 0
     @Volatile var dbCount = 0
+    @Volatile var syncInfo = "yuklanmoqda..."
     @Volatile var info = "GPS kutilmoqda..."
     @Volatile var lat = 0.0
     @Volatile var lon = 0.0

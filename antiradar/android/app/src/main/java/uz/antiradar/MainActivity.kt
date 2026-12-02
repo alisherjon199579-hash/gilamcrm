@@ -26,7 +26,7 @@ class MainActivity : Activity() {
         override fun run() {
             speedView.text = "${AppState.speedKmh} km/soat"
             infoView.text = if (AppState.running) AppState.info else "O'chiq"
-            dbView.text = "Bazada: ${AppState.dbCount} ta kamera"
+            dbView.text = "Bazada: ${AppState.dbCount} ta kamera (${AppState.syncInfo})"
             toggle.text = if (AppState.running) "To'xtatish" else "Boshlash"
             handler.postDelayed(this, 1000)
         }
