@@ -20,11 +20,13 @@ class MainActivity : Activity() {
     private lateinit var speedView: TextView
     private lateinit var infoView: TextView
     private lateinit var toggle: Button
+    private lateinit var dbView: TextView
 
     private val tick = object : Runnable {
         override fun run() {
             speedView.text = "${AppState.speedKmh} km/soat"
             infoView.text = if (AppState.running) AppState.info else "O'chiq"
+            dbView.text = "Bazada: ${AppState.dbCount} ta kamera"
             toggle.text = if (AppState.running) "To'xtatish" else "Boshlash"
             handler.postDelayed(this, 1000)
         }
@@ -51,6 +53,12 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, 32, 0, 64)
         }
+        dbView = TextView(this).apply {
+            textSize = 16f
+            setTextColor(Color.parseColor("#9AA5B1"))
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 48)
+        }
         toggle = Button(this).apply {
             textSize = 20f
             setOnClickListener { onToggle() }
@@ -62,6 +70,7 @@ class MainActivity : Activity() {
         }
         root.addView(speedView)
         root.addView(infoView)
+        root.addView(dbView)
         root.addView(toggle)
         root.addView(add)
         setContentView(root)

@@ -33,9 +33,11 @@ object CameraRepo {
         val all = mutableListOf<Camera>()
         val base = app.assets.open("cameras.json").bufferedReader().use { it.readText() }
         all += parse(base)
+        all += parse(prefs.getString("osm", "[]") ?: "[]")
         all += parse(prefs.getString("synced", "[]") ?: "[]")
         all += parse(prefs.getString("user", "[]") ?: "[]")
         cameras = all.distinctBy { it.id }
+        AppState.dbCount = cameras.size
     }
 
     private fun parse(json: String): List<Camera> {
@@ -71,7 +73,46 @@ object CameraRepo {
             .apply { if (bearing != null) put("bearing", bearing) })
     }
 
+    /** O'zbekistondagi tezlik kameralarini OpenStreetMap'dan yuklaydi (internet kerak). */
+    private fun syncOsm() {
+        thread {
+            val query = "[out:json][timeout:60];node[\"highway\"=\"speed_camera\"](37.1,55.9,45.7,73.3);out;"
+            val hosts = listOf("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")
+            for (h in hosts) {
+                try {
+                    val url = URL(h + "?data=" + java.net.URLEncoder.encode(query, "UTF-8"))
+                    val c = url.openConnection() as HttpURLConnection
+                    c.connectTimeout = 15000
+                    c.readTimeout = 70000
+                    c.setRequestProperty("User-Agent", "Antiradar/0.1")
+                    val text = c.inputStream.bufferedReader().use { it.readText() }
+                    val els = JSONObject(text).getJSONArray("elements")
+                    val out = JSONArray()
+                    for (i in 0 until els.length()) {
+                        val e = els.getJSONObject(i)
+                        if (!e.has("lat")) continue
+                        val tags = e.optJSONObject("tags")
+                        val o = JSONObject()
+                        o.put("id", "osm" + e.getLong("id"))
+                        o.put("lat", e.getDouble("lat"))
+                        o.put("lon", e.getDouble("lon"))
+                        o.put("type", "stationary")
+                        val dir = tags?.optString("direction", "")?.toDoubleOrNull()
+                        if (dir != null) o.put("bearing", dir)
+                        out.put(o)
+                    }
+                    prefs.edit().putString("osm", out.toString()).apply()
+                    reload()
+                    return@thread
+                } catch (e: Exception) {
+                    // keyingi serverga o'tadi
+                }
+            }
+        }
+    }
+
     fun sync() {
+        syncOsm()
         if (Config.SERVER_URL.isEmpty()) return
         thread {
             try {

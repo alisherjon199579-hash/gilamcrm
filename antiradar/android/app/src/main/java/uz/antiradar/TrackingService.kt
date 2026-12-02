@@ -18,6 +18,7 @@ import java.util.Locale
 object AppState {
     @Volatile var running = false
     @Volatile var speedKmh = 0
+    @Volatile var dbCount = 0
     @Volatile var info = "GPS kutilmoqda..."
     @Volatile var lat = 0.0
     @Volatile var lon = 0.0
@@ -79,7 +80,7 @@ class TrackingService : Service(), LocationListener, TextToSpeech.OnInitListener
             AppState.info = "Yo'l ochiq"
         } else {
             val m = (a.distance / 10).toInt() * 10
-            AppState.info = "Radar: $m m"
+            AppState.info = "Radar: $m m oldinda"
             if (a.isNew) speak("Diqqat, radar $m metr oldinda")
         }
     }

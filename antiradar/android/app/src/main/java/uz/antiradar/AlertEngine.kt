@@ -49,7 +49,7 @@ class AlertEngine(private val cameras: () -> List<Camera>) {
 
     fun update(lat: Double, lon: Double, speedMps: Double, heading: Double): Alert? {
         if (speedMps < 3.0) return null // sekin yurishda yo'nalish ishonchsiz
-        val alertDist = (speedMps * 15).coerceIn(300.0, 1000.0)
+        val alertDist = 500.0
         val list = cameras()
 
         // o'tib ketgan yoki uzoqlashgan kameralarni qayta ogohlantirish uchun tozalash
